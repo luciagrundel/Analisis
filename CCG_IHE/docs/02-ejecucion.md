@@ -5,8 +5,10 @@
 | URL local | Funcion |
 | --- | --- |
 | `http://localhost:8080/fhir` | HAPI FHIR R4 y Clinical Reasoning habilitado |
+| `http://localhost:8080/cds-services` | CDS Hooks de HAPI con la extension del laboratorio |
 | `http://localhost:8090/fhir` | Interfaz didactica de Apply Guideline |
 | `http://localhost:8099/fhir` | Fachada de terminologia SNOMED CT para el CQL |
+| `http://localhost:8099/terminology` | Estado de la fachada: servidor SNOMED CT, version fijada y cache |
 | `http://localhost:4873` | Registro NPM Verdaccio aislado |
 
 Las imagenes se fijan por digest en `infra/compose.yaml`. El registro permite
@@ -38,6 +40,7 @@ La regeneracion desde Excel requiere Python y `openpyxl`.
 Desde la raiz en PowerShell:
 
 ```powershell
+node scripts/compilar-extension-cds.mjs   # una vez, y al cambiar la imagen HAPI
 docker compose -f infra/compose.yaml up -d
 # Esperar a que http://localhost:8080/fhir/metadata responda.
 node --test scripts/contexto.test.mjs
@@ -75,9 +78,31 @@ paciente. HAPI los resuelve en el servidor indicado en el parametro
 El servicio `terminologia` responde la busqueda por URL que hace Clinical Reasoning
 y devuelve el ValueSet ya expandido desde SnowstormX (`TX_BASE`), con la version
 fijada en `SNOMED_VERSION` (por defecto, Edicion Internacional 20260701). Requiere
-acceso a Internet. HAPI conserva las expansiones en cache entre peticiones. Si el
+acceso a Internet.
+
+Tambien resuelve ValueSets intensionales con URL propia: los busca en el servidor de
+contenido (`CONTENT_BASE`, en el compose el propio HAPI), traduce su `compose` a ECL y los
+expande igual. Soporta includes de SNOMED CT con lista de conceptos o filtros `constraint`,
+`concept is-a`, `concept descendent-of` y `concept in` (refset), y excludes. La guia
+[`diabetes-jm`](../guias/diabetes-jm/README.md) usa las dos formas. HAPI conserva las expansiones en cache entre peticiones. Si el
 servidor de terminologia no responde, el motor devuelve 502: nunca "sin alerta".
 Ver [el diseno](03-mapeo-snomed.md).
+
+## CDS Hooks
+
+HAPI publica en `/cds-services` cada PlanDefinition con trigger `named-event`: las tres reglas de
+medicacion (`order-select`) y la de [`diabetes-jm`](../guias/diabetes-jm/README.md)
+(`patient-view`). El modulo de serie de HAPI 9.0.0 no arranca, no usa la fachada de terminologia y
+emite cards de reglas que no aplican o cuya condicion fallo. La extension
+[`extensiones/cds-hooks`](../extensiones/cds-hooks/README.md) corrige esos puntos; hay que compilarla
+antes de levantar HAPI (`node scripts/compilar-extension-cds.mjs`), porque sin ella HAPI no arranca.
+
+```powershell
+node scripts/probar-cds-hooks-medicacion.mjs   # 40 escenarios por order-select
+node scripts/probar-cds-hooks.mjs              # 7 escenarios de diabetes por patient-view
+```
+
+Ver [el analisis](05-cds-hooks.md).
 
 ## Repetir una peticion manualmente
 
@@ -112,7 +137,7 @@ Usa `--ignore-scripts`. El token didactico es solo un marcador que exige el clie
 NPM; no es una credencial de una cuenta ni autoriza un servicio externo.
 Publicacion y busqueda requieren que el registro haya terminado de arrancar.
 
-Ultima version verificada en esta etapa: `org.example.ccg.alertas@0.3.0`.
+Ultima version verificada en esta etapa: `org.example.ccg.alertas@0.3.1`.
 No se asigna una licencia abierta a los datos originales: el paquete del
 prototipo usa `UNLICENSED`. Las dependencias oficiales conservan sus manifiestos.
 
@@ -141,7 +166,7 @@ ActivityDefinition computable CPG. Declarar `meta.profile` solicita validacion;
 no acredita por si solo cumplimiento. El paquete incluye ImplementationGuide,
 pero aun no declara el perfil `ccg-deployment`.
 
-Resultado de esta etapa (version 0.3.0): 10 recursos revisados, cero errores,
+Resultado de esta etapa (version 0.3.1): 10 recursos revisados, cero errores,
 cero fallos fatales y tres advertencias relativas al tipo MIME
 `text/cql-identifier` sin servicio terminologico remoto. Se permitieron
 explicitamente las URLs `example.org`, ya que son identificadores didacticos.
