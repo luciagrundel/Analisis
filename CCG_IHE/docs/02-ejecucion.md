@@ -8,6 +8,7 @@
 | `http://localhost:8080/cds-services` | CDS Hooks de HAPI con la extension del laboratorio |
 | `http://localhost:8090/fhir` | Interfaz didactica de Apply Guideline |
 | `http://localhost:8099/fhir` | Fachada de terminologia SNOMED CT para el CQL |
+| `http://localhost:8099/terminology` | Estado de la fachada: servidor SNOMED CT, version fijada y cache |
 | `http://localhost:4873` | Registro NPM Verdaccio aislado |
 
 Las imagenes se fijan por digest en `infra/compose.yaml`. El registro permite

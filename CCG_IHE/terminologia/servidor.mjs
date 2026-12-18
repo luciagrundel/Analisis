@@ -95,7 +95,7 @@ const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://localhost');
   const ruta = u.pathname.replace(/^\/fhir/, '');
   try {
-    if (ruta === '/health') return send(200, {status: 'ok', tx, contenido: contenido || null, systemVersion: systemVersion || null, cache: cache.size});
+    if (ruta === '/terminology') return send(200, {status: 'ok', tx, contenido: contenido || null, systemVersion: systemVersion || null, cache: cache.size});
     if (ruta === '/metadata') return send(200, {resourceType: 'CapabilityStatement', status: 'active', date: '2026-12-08', kind: 'instance',
       fhirVersion: '4.0.1', format: ['json'], rest: [{mode: 'server', resource: [{type: 'ValueSet', interaction: [{code: 'search-type'}],
         searchParam: [{name: 'url', type: 'uri'}], operation: [{name: 'expand', definition: 'http://hl7.org/fhir/OperationDefinition/ValueSet-expand'}]}]}]});
